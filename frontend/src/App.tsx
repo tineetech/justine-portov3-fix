@@ -9,6 +9,11 @@ import ProtectedRoute from "./services/ProtectedRoute";
 import GuestRoute from "./services/GuestRoute";
 import Dashboard from "./pages/Dashboard";
 import UploadPage from "./pages/UploadPage";
+import Education from "./pages/AdminEducation";
+import ExperiencesManagement from "./pages/AdminExperiences";
+import SkilsManagement from "./pages/AdminSkils";
+import ProjectsManagement from "./pages/AdminProjects";
+import SettingsManagement from "./pages/AdminSettings";
 
 export default function App() {
   return (
@@ -18,20 +23,26 @@ export default function App() {
 
         <Route path="/" element={<MainLayout />}>
           <Route index element={<HomePage />} />
-
-          <Route path="login" element={
-            <GuestRoute>
-              <LoginPage />
-            </GuestRoute>
-          } />
         </Route>
 
+        
+        <Route path="login" element={
+          <GuestRoute>
+            <LoginPage />
+          </GuestRoute>
+        } />
+
         <Route path="/admin" element={
-          <ProtectedRoute>
+          // <ProtectedRoute>
             <AdminLayout />
-          </ProtectedRoute>
+          // </ProtectedRoute>
           }>
           <Route index element={<Dashboard />} />
+          <Route path="education" element={<Education />} />
+          <Route path="experiences" element={<ExperiencesManagement />} />
+          <Route path="skils" element={<SkilsManagement />} />
+          <Route path="projects" element={<ProjectsManagement />} />
+          <Route path="settings" element={<SettingsManagement />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />}/>

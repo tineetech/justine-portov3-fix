@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Models\Users;
+
+class LoginController
+{
+    public function login()
+    {
+        header('Content-Type: application/json');
+
+        $input = json_decode(file_get_contents("php://input"), true);
+
+        if (!isset($input['email']) || !isset($input['password'])) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Email dan password wajib diisi'
+            ]);
+            return;
+        }
+
+        $email = trim($input['email']);
+        $password = $input['password'];
+
+        $userModel = new Users();
+        $user = $userModel->findByEmail($email);
+
+        if (!$user) {
+            http_response_code(401);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Email tidak ditemukan'
+            ]);
+            return;
+        }
+
+        // Jika password di-hash
+        if (!password_verify($password, $user['password'])) {
+            http_response_code(401);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Password salah'
+            ]);
+            return;
+        }
+
+        // login berhasil
+        echo json_encode([
+            'success' => true,
+            'message' => 'Login berhasil',
+            'data' => [
+                'id' => $user['id'],
+                'username' => $user['username'],
+                'email' => $user['email']
+            ]
+        ]);
+    }
+}

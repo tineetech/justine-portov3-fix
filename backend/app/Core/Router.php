@@ -1,35 +1,78 @@
 <?php
-
 class Router
 {
     private array $routes = [];
 
-    public function get($path, $handler)
+    public function get(string $uri, $action)
     {
-        $this->routes['GET'][$path] = $handler;
+        $this->addRoute('GET', $uri, $action);
     }
 
-    public function post($path, $handler)
+    public function post(string $uri, $action)
     {
-        $this->routes['POST'][$path] = $handler;
+        $this->addRoute('POST', $uri, $action);
+    }
+
+    // ✅ TAMBAHKAN INI
+    public function put(string $uri, $action)
+    {
+        $this->addRoute('PUT', $uri, $action);
+    }
+
+    // ✅ DAN INI
+    public function delete(string $uri, $action)
+    {
+        $this->addRoute('DELETE', $uri, $action);
+    }
+
+    private function addRoute(string $method, string $uri, $action)
+    {
+        // /api/educations/{id} → regex
+        $uri = preg_replace('#\{([\w]+)\}#', '([^/]+)', $uri);
+        $uri = "#^{$uri}$#";
+
+        $this->routes[] = [
+            'method' => $method,
+            'uri'    => $uri,
+            'action' => $action
+        ];
     }
 
     public function dispatch()
     {
-        $method = $_SERVER['REQUEST_METHOD'];
-        $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        $requestUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        $requestMethod = $_SERVER['REQUEST_METHOD'];
 
-        foreach ($this->routes[$method] ?? [] as $route => $handler) {
-            $pattern = "#^" . preg_replace('/\{(\w+)\}/', '([^/]+)', $route) . "$#";
+        // 🧠 support PUT & DELETE via method override (optional tapi penting)
+        if ($requestMethod === 'POST' && isset($_POST['_method'])) {
+            $requestMethod = strtoupper($_POST['_method']);
+        }
 
-            if (preg_match($pattern, $uri, $matches)) {
+        foreach ($this->routes as $route) {
+            if ($route['method'] !== $requestMethod) continue;
+
+            if (preg_match($route['uri'], $requestUri, $matches)) {
                 array_shift($matches);
-                [$controller, $action] = explode('@', $handler);
-                return (new $controller)->$action(...$matches);
+
+                $action = $route['action'];
+
+                if ($action instanceof Closure) {
+                    return call_user_func_array($action, $matches);
+                }
+
+                if (is_string($action)) {
+                    [$controller, $method] = explode('@', $action);
+                    $controller = "App\\Controllers\\{$controller}";
+
+                    return call_user_func_array(
+                        [new $controller, $method],
+                        $matches
+                    );
+                }
             }
         }
 
         http_response_code(404);
-        echo json_encode(['message' => 'Endpoint not found']);
+        echo json_encode(['error' => 'Route not found']);
     }
 }

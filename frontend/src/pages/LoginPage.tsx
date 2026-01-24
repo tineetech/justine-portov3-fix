@@ -11,7 +11,7 @@ export default function LoginPage() {
 	  const password = passwordInput?.value;
   
 	  try {
-		const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/auth/login`, {
+		const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/login`, {
 		  method: 'POST',
 		  headers: {
 			'Content-Type': 'application/json',
@@ -30,12 +30,7 @@ export default function LoginPage() {
 			}).then((res) => {
 			  if (res.isConfirmed) {
 				console.log(data)
-				if (data.results.role === 'admin') {
-					console.log('ini admin')
-					window.location.href = '/admin'
-					return
-				}
-				window.location.href = '/'
+				window.location.href = '/admin'
 			  }
 			});
 		} else {
@@ -53,34 +48,28 @@ export default function LoginPage() {
 	};
   
 	return (
-	  <div className=" bg-background w-full flex items-center justify-center text-text dark:bg-backgroundDark pt-20 dark:text-textDark h-screen">
-		<div className="bg-white dark:bg-gray-700 dark:border-0 border-1 text-center p-10 border-gray-300 w-[90%] md:w-[450px] h-auto rounded-2xl">
-		  <h1 className="text-center font-bold text-2xl">Login simadu</h1>
-		  <form onSubmit={handleSubmit} className="flex flex-col gap-5 my-8">
+	  <div className=" bg-background w-full flex items-center justify-center text-primary dark:bg-backgroundDark pt-20 dark:text-white h-screen">
+		<div className="bg-white dark:bg-black !border dark:border-0 text-center !p-10 !border-gray-800 w-[90%] md:w-[450px] h-auto rounded-2xl">
+		  <h1 className="text-center font-bold text-2xl">Login Tineezy Admin</h1>
+		  <form onSubmit={handleSubmit} className="flex flex-col gap-5 !my-8">
 			<input
 			  type="email"
 			  name="email"
 			  placeholder="Masukan Email.."
-			  className="w-full py-4 px-3 border bg-white border-gray-200 dark:bg-gray-600 dark:border-0 rounded-lg"
+			  className="w-full !py-4 !px-3 !bg-gray-800  rounded-lg"
 			  required // Tambahkan validasi form
 			/>
 			<input
 			  type="password"
 			  name="password"
 			  placeholder="Masukan Password.."
-			  className="w-full py-4 px-3 border bg-white border-gray-200 dark:bg-gray-600 dark:border-0 rounded-lg"
+			  className="w-full !py-4 !px-3 !bg-gray-800  rounded-lg"
 			  required // Tambahkan validasi form
 			/>
-			<button type="submit" className="btn bg-primary hover:bg-blue-500 transition-all ease-in-out cursor-pointer text-white rounded-2xl py-3">
+			<button type="submit" className="btn !text-center !bg-yellow-600 hover:bg-blue-500 transition-all ease-in-out cursor-pointer text-white !rounded-2xl !py-3">
 			  Login
 			</button>
 		  </form>
-		  <p>
-			Belum punya akun? <a href="/register" className="underline">Daftar disini.</a>
-		  </p>
-		  <p>
-			Lupa Password? <a href="/reset-password" className="underline">Reset sandi.</a>
-		  </p>
 		</div>
 	  </div>
 	);

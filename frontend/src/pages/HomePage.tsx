@@ -1,7 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import '../css/LandingPage.css'
 import { IonIcon } from '@ionic/react'
 import { bookOutline, chevronDown, closeOutline, download, eyeOutline, fileTray, paperPlane } from 'ionicons/icons'
+import type { Education } from '../types/Education'
+
+const API_URL = import.meta.env.VITE_BACKEND_URL + "/api";
 
 const HomePage = () => {
   // NAVIGATION
@@ -25,6 +28,14 @@ const HomePage = () => {
     message: ""
   });
 
+  useEffect(() => {
+    fetch('http://localhost:8000/api/projects')
+    .then((res) => res.json())
+    .then(data => {
+        console.log(data)
+    })
+  }, [])
+
   const unduhCv = () => {
     const link = document.createElement('a');
     link.href = "/files/cv_justine2025.pdf";
@@ -39,6 +50,57 @@ const HomePage = () => {
 
     document.body.removeChild(link);
   }
+
+  // education
+  const [educations, setEducations] = useState([])
+
+  useEffect(() => {
+    fetch(API_URL + "/educations")
+    .then((res) => res.json())
+    .then(data => {
+        const sortData = data.data.sort(
+        (a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime()
+        );
+        setEducations(sortData)
+    })
+  }, [])
+
+  // experiences
+  const [experiences, setExperiences] = useState([])
+
+  useEffect(() => {
+    fetch(API_URL + "/experiences")
+    .then((res) => res.json())
+    .then(data => {
+        
+        const sortData = data.data.sort((a, b) => {
+            const isActiveA = !a.end_date || a.end_date === "0000-00-00";
+            const isActiveB = !b.end_date || b.end_date === "0000-00-00";
+
+            // 1️⃣ Prioritaskan yang masih aktif
+            if (isActiveA && !isActiveB) return -1;
+            if (!isActiveA && isActiveB) return 1;
+
+            // 2️⃣ Jika sama-sama aktif / sama-sama tidak aktif
+            return new Date(b.start_date).getTime() - new Date(a.start_date).getTime();
+            });
+
+        setExperiences(sortData)
+    })
+  }, [])
+
+  // skils
+  const [skils, setSkils] = useState([])
+
+  useEffect(() => {
+    fetch(API_URL + "/skils")
+    .then((res) => res.json())
+    .then(data => {
+        console.log(data.data)
+        const sortData = data.data.sort((a, b) => a.start_date - b.end_date)
+        setSkils(sortData)
+    })
+  }, [])
   return (
     <>
     <div className="main-content">
@@ -94,7 +156,7 @@ const HomePage = () => {
             </header>
             <section className="about-text">
             <p>
-                I'm Creative Director and UI/UX Designer from Sydney, Australia, working in web development and print media.
+                I'm Fullstack Web Developer and Software Developer from java, Indonesia, working in web development and print media.
                 I enjoy
                 turning complex problems into simple, beautiful and intuitive designs.
             </p>
@@ -363,32 +425,23 @@ const HomePage = () => {
                 <h3 className="h3">Education</h3>
             </div>
             <ol className="timeline-list">
-                <li className="timeline-item">
-                <h4 className="h4 timeline-item-title">University school of the arts</h4>
-                <span>2007 — 2008</span>
-                <p className="timeline-text">
-                    Nemo enims ipsam voluptatem, blanditiis praesentium voluptum delenit atque corrupti, quos dolores et
-                    quas molestias
-                    exceptur.
-                </p>
-                </li>
-                <li className="timeline-item">
-                <h4 className="h4 timeline-item-title">New york academy of art</h4>
-                <span>2006 — 2007</span>
-                <p className="timeline-text">
-                    Ratione voluptatem sequi nesciunt, facere quisquams facere menda ossimus, omnis voluptas assumenda est
-                    omnis..
-                </p>
-                </li>
-                <li className="timeline-item">
-                <h4 className="h4 timeline-item-title">High school of art and design</h4>
-                <span>2002 — 2004</span>
-                <p className="timeline-text">
-                    Duis aute irure dolor in reprehenderit in voluptate, quila voluptas mag odit aut fugit, sed consequuntur
-                    magni dolores
-                    eos.
-                </p>
-                </li>
+                {
+                    educations.length > 0 ? (
+                        <>
+                            {
+                                educations.map((dt: Education) => (
+                                    <li className="timeline-item">
+                                    <h4 className="h4 timeline-item-title">{dt.school_name}</h4>
+                                    <span>{dt.start_date.slice(0, 4)} - {dt.end_date !== '0000-00-00' ? dt?.end_date?.slice(0, 4) : "Present"}</span>
+                                    <p className="timeline-text">
+                                        {dt.description}
+                                    </p>
+                                    </li>
+                                ))
+                            }
+                        </>
+                    ) : "Belum ada jejak pendidikan."
+                }
             </ol>
             </section>
             <section className="timeline">
@@ -399,74 +452,47 @@ const HomePage = () => {
                 <h3 className="h3">Experience</h3>
             </div>
             <ol className="timeline-list">
-                <li className="timeline-item">
-                <h4 className="h4 timeline-item-title">Creative director</h4>
-                <span>2015 — Present</span>
-                <p className="timeline-text">
-                    Nemo enim ipsam voluptatem blanditiis praesentium voluptum delenit atque corrupti, quos dolores et qvuas
-                    molestias
-                    exceptur.
-                </p>
-                </li>
-                <li className="timeline-item">
-                <h4 className="h4 timeline-item-title">Art director</h4>
-                <span>2013 — 2015</span>
-                <p className="timeline-text">
-                    Nemo enims ipsam voluptatem, blanditiis praesentium voluptum delenit atque corrupti, quos dolores et
-                    quas molestias
-                    exceptur.
-                </p>
-                </li>
-                <li className="timeline-item">
-                <h4 className="h4 timeline-item-title">Web designer</h4>
-                <span>2010 — 2013</span>
-                <p className="timeline-text">
-                    Nemo enims ipsam voluptatem, blanditiis praesentium voluptum delenit atque corrupti, quos dolores et
-                    quas molestias
-                    exceptur.
-                </p>
-                </li>
+                {
+                    experiences.length > 0 ? (
+                        <>
+                            {
+                                experiences.map((dt: any) => (
+                                    <li className="timeline-item">
+                                    <h4 className="h4 timeline-item-title flex gap-2">{dt.job_name} <span className='!text-gray-400'>- {dt.job_location === 'Freelance' ? 'As' : 'at'} {dt.job_location}</span></h4>
+                                    <span>{dt.start_date.slice(0, 4)} - {dt.end_date !== '0000-00-00' ? dt?.end_date?.slice(0, 4) : "Present"}</span>
+                                    <p className="timeline-text">
+                                        {dt.description}
+                                    </p>
+                                    </li>
+                                ))
+                            }
+                        </>
+                    ) : "Belum ada jejak pengalaman."
+                }
             </ol>
             </section>
             <section className="skill">
             <h3 className="h3 skills-title">My skills</h3>
             <ul className="skills-list content-card">
-                <li className="skills-item">
-                <div className="title-wrapper">
-                    <h5 className="h5">Web design</h5>
-                    <data value={80}>80%</data>
-                </div>
-                <div className="skill-progress-bg">
-                    <div className="skill-progress-fill" style={{"width":"80%"}} />
-                </div>
-                </li>
-                <li className="skills-item">
-                <div className="title-wrapper">
-                    <h5 className="h5">Graphic design</h5>
-                    <data value={70}>70%</data>
-                </div>
-                <div className="skill-progress-bg">
-                    <div className="skill-progress-fill" style={{"width":"70%"}} />
-                </div>
-                </li>
-                <li className="skills-item">
-                <div className="title-wrapper">
-                    <h5 className="h5">Branding</h5>
-                    <data value={90}>90%</data>
-                </div>
-                <div className="skill-progress-bg">
-                    <div className="skill-progress-fill" style={{"width":"90%"}} />
-                </div>
-                </li>
-                <li className="skills-item">
-                <div className="title-wrapper">
-                    <h5 className="h5">WordPress</h5>
-                    <data value={50}>50%</data>
-                </div>
-                <div className="skill-progress-bg">
-                    <div className="skill-progress-fill" style={{"width":"50%"}} />
-                </div>
-                </li>
+                {
+                    skils.length > 0 ? (
+                        <>
+                            {
+                                skils.map((dt: any) => (
+                                    <li className="skills-item">
+                                    <div className="title-wrapper">
+                                        <h5 className="h5">{dt.name}</h5>
+                                        <data value={dt.percentage}>{dt.percentage}%</data>
+                                    </div>
+                                    <div className="skill-progress-bg">
+                                        <div className="skill-progress-fill" style={{"width":dt.percentage +"%"}} />
+                                    </div>
+                                    </li>
+                                ))
+                            }
+                        </>
+                    ) : "Belum ada jejak pendidikan."
+                }
             </ul>
             </section>
         </article>
