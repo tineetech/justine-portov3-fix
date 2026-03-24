@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react'
 import '../css/LandingPage.css'
 import { IonIcon } from '@ionic/react'
-import { bookOutline, chevronDown, closeOutline, download, eyeOutline, fileTray, paperPlane } from 'ionicons/icons'
+import { bookOutline, chevronDown, closeOutline, download, eyeOutline, fileTray, image, paperPlane } from 'ionicons/icons'
 import type { Education } from '../types/Education'
+import Swal from 'sweetalert2'
+import PortoDetail from '../components/PortoDetail'
+import { ArrowLeft, Heart } from 'lucide-react'
+import { HeartIcon } from '@heroicons/react/16/solid'
+import { useNavigate } from 'react-router-dom'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL + "/api";
 
 const HomePage = () => {
+    
+  const navigate = useNavigate();
   // NAVIGATION
   const [activePage, setActivePage] = useState("about");
 
@@ -28,13 +35,106 @@ const HomePage = () => {
     message: ""
   });
 
-  useEffect(() => {
-    fetch('http://localhost:8000/api/projects')
-    .then((res) => res.json())
-    .then(data => {
-        console.log(data)
-    })
-  }, [])
+  
+  const [projects, setProjects] = useState([])
+  const [dataPortoDetail, setDataPortoDetail] = useState([])
+  const urlParams = new URLSearchParams(window.location.search);
+  const namaPorto = urlParams.get('porto');
+  
+  const checkImage = (url: string, callback: any) => {
+    const img = new Image()
+
+    img.onload = () => callback(true)
+    img.onerror = () => callback(false)
+
+    img.src = url
+    }
+
+  
+    useEffect(() => {
+
+        if (namaPorto !== null) {
+            console.log(namaPorto)
+            const project: any = projects.find((item: any) => item.title.toLowerCase() === namaPorto)
+
+            setActivePage('porto-detail')
+
+            if (project) {
+
+            checkImage(project.image, (exists: any) => {
+
+                const imageUrl = exists 
+                ? project.image 
+                : "/images/projects-default.png"
+
+                setDataPortoDetail({
+                    id: project.id,
+                    title: project.title.replace(/\b\w/g, c => c.toUpperCase()) ?? 'project custom',
+                    image: imageUrl,
+                    link: project.link,
+                    github: project.link_github ?? '#',
+                    short_description: project.description.slice(0, 50) ?? "",
+                    description: project.description ?? "",
+                    date: project.created_at.slice(0, 11),
+                    category: project.category.replace(/_/g, ' ')
+                })
+
+            })
+
+            }
+        }
+
+    }, [namaPorto, projects])
+    const handleLike = async (e, projectId) => {
+        e.stopPropagation();
+
+        try {
+            const res = await fetch(`${API_URL}/projects/like/${projectId}`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            }
+            });
+
+            if (res.ok) {
+
+            setProjects((prev) =>
+                prev.map((p) =>
+                p.id === projectId
+                    ? {
+                        ...p,
+                        liked: !p.liked,
+                        likes: p.liked ? p.likes - 1 : (p.likes ?? 0) + 1
+                    }
+                    : p
+                )
+            );
+
+            }
+        } catch (error) {
+            console.error("Error like project:", error);
+        }
+    };
+
+    const fetchProjects = () => {
+        fetch(API_URL + '/projects')
+        .then((res) => res.json())
+        .then(data => {
+            setProjects(data.data)
+        })
+    }
+
+    useEffect(() => {
+        fetchProjects()
+    }, [])
+
+  // Filtered projects
+    const filteredProjects =
+    filter === "all"
+        ? projects
+        : projects.filter(
+            (item: any) => item.category === filter
+        );
 
   const unduhCv = () => {
     const link = document.createElement('a');
@@ -101,6 +201,72 @@ const HomePage = () => {
         setSkils(sortData)
     })
   }, [])
+
+//   contact
+  const [formContact, setFormContact] = useState({
+    fullname: "",
+    email: "",
+    message: "",
+  });
+
+  const [loading, setLoading] = useState(false);
+
+  const isValid =
+    formContact.fullname.trim() !== "" &&
+    formContact.email.trim() !== "" &&
+    formContact.message.trim() !== "";
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    setFormContact({
+      ...formContact,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isValid || loading) return;
+
+    try {
+      setLoading(true);
+
+      const res = await fetch(API_URL + "/contact/send", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formContact),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        console.log(res)
+        throw new Error(data.message || "Failed to send message");
+      }
+
+      Swal.fire({
+        title: 'Success!',
+        text: 'Pesan berhasil dikirim, terimakasih dan silakan tunggu.',
+        timer: 2000,
+        icon: 'success'
+      })
+
+      // Reset form
+      setFormContact({
+        fullname: "",
+        email: "",
+        message: "",
+      });
+    } catch (err: any) {
+      alert(err.message || "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <>
     <div className="main-content">
@@ -130,7 +296,11 @@ const HomePage = () => {
                 <li>
                 <button
                     className={`navbar-link ${activePage === "portfolio" ? "active" : ""}`}
-                    onClick={() => setActivePage("portfolio")}
+                    onClick={() => {
+                        navigate('/')
+                        setActivePage("portfolio")
+                        fetchProjects()
+                    }}
                 >
                     Portfolio
                 </button>
@@ -156,12 +326,10 @@ const HomePage = () => {
             </header>
             <section className="about-text">
             <p>
-                I'm Fullstack Web Developer and Software Developer from java, Indonesia, working in web development and print media.
-                I enjoy
-                turning complex problems into simple, beautiful and intuitive designs.
+                I am a Full Stack Web Developer and Software Developer from Java, Indonesia, a student who works in the field of web development and software development as a freelancer.
             </p>
             <p>
-                My job is to build your website so that it is functional and user-friendly but at the same time attractive.
+                My job is to build your website/app so that it is functional and user-friendly but at the same time attractive.
                 Moreover, I
                 add personal touch to your product and make sure that is eye-catching and easy to use. My aim is to bring
                 across your
@@ -177,15 +345,15 @@ const HomePage = () => {
             <section className="service">
             <h3 className="h3 service-title">What i'm doing</h3>
             <ul className="service-list">
+                
                 <li className="service-item">
                 <div className="service-icon-box">
-                    <img src="/images/icon-design.svg
-                " alt="design icon" width={40} />
+                    <img src="/images/icon-app.svg" alt="mobile app icon" width={40} />
                 </div>
                 <div className="service-content-box">
-                    <h4 className="h4 service-item-title">Web design</h4>
+                    <h4 className="h4 service-item-title">Electrical Engineering</h4>
                     <p className="service-item-text">
-                    The most modern and high-quality design made at a professional level.
+                    Internet Of Things development and gooods Electrical service
                     </p>
                 </div>
                 </li>
@@ -202,12 +370,13 @@ const HomePage = () => {
                 </li>
                 <li className="service-item">
                 <div className="service-icon-box">
-                    <img src="/images/icon-app.svg" alt="mobile app icon" width={40} />
+                    <img src="/images/icon-design.svg
+                " alt="design icon" width={40} />
                 </div>
                 <div className="service-content-box">
-                    <h4 className="h4 service-item-title">Mobile apps</h4>
+                    <h4 className="h4 service-item-title">Web design</h4>
                     <p className="service-item-text">
-                    Professional development of applications for iOS and Android.
+                    The most modern and high-quality design made at a professional level.
                     </p>
                 </div>
                 </li>
@@ -216,133 +385,14 @@ const HomePage = () => {
                     <img src="/images/icon-photo.svg" alt="camera icon" width={40} />
                 </div>
                 <div className="service-content-box">
-                    <h4 className="h4 service-item-title">Photography</h4>
+                    <h4 className="h4 service-item-title">Videography</h4>
                     <p className="service-item-text">
-                    I make high-quality photos of any category at a professional level.
+                    Capture cinematic video of any moment at a professional level.
                     </p>
                 </div>
                 </li>
             </ul>
             </section>
-            {/*
-            - testimonials
-        */}
-            <section className="testimonials">
-            <h3 className="h3 testimonials-title">Testimonials</h3>
-            <ul className="testimonials-list has-scrollbar">
-                <li className="testimonials-item">
-                    <div
-                        className="content-card"
-                        onClick={() => {
-                            setModalData({
-                            img: "/images/avatar-1.png",
-                            name: "Daniel Lewis",
-                            text: "Richard was hired to create a corporate identity..."
-                            });
-                            setModalOpen(true);
-                        }}
-                    >
-                    <figure className="testimonials-avatar-box">
-                    <img src="/images/avatar-1.png" alt="Daniel lewis" width={60} data-testimonials-avatar />
-                    </figure>
-                    <h4 className="h4 testimonials-item-title" data-testimonials-title>Daniel lewis</h4>
-                    <div className="testimonials-text" data-testimonials-text>
-                    <p>
-                        Richard was hired to create a corporate identity. We were very pleased with the work done. She has a
-                        lot of experience
-                        and is very concerned about the needs of client. Lorem ipsum dolor sit amet, ullamcous cididt
-                        consectetur adipiscing
-                        elit, seds do et eiusmod tempor incididunt ut laborels dolore magnarels alia.
-                    </p>
-                    </div>
-                </div>
-                </li>
-                <li className="testimonials-item">
-                    <div
-                        className="content-card"
-                        onClick={() => {
-                            setModalData({
-                            img: "/images/avatar-2.png",
-                            name: "Jessica miller",
-                            text: "Richard was hired to create a corporate identity..."
-                            });
-                            setModalOpen(true);
-                        }}
-                    >
-                    <figure className="testimonials-avatar-box">
-                    <img src="/images/avatar-2.png" alt="Jessica miller" width={60} data-testimonials-avatar />
-                    </figure>
-                    <h4 className="h4 testimonials-item-title" data-testimonials-title>Jessica miller</h4>
-                    <div className="testimonials-text" data-testimonials-text>
-                    <p>
-                        Richard was hired to create a corporate identity. We were very pleased with the work done. She has a
-                        lot of experience
-                        and is very concerned about the needs of client. Lorem ipsum dolor sit amet, ullamcous cididt
-                        consectetur adipiscing
-                        elit, seds do et eiusmod tempor incididunt ut laborels dolore magnarels alia.
-                    </p>
-                    </div>
-                </div>
-                </li>
-                <li className="testimonials-item">
-                    <div
-                        className="content-card"
-                        onClick={() => {
-                            setModalData({
-                            img: "/images/avatar-3.png",
-                            name: "Emily Evans",
-                            text: "Richard was hired to create a corporate identity..."
-                            });
-                            setModalOpen(true);
-                        }}
-                    >
-                    <figure className="testimonials-avatar-box">
-                    <img src="/images/avatar-3.png" alt="Emily evans" width={60} data-testimonials-avatar />
-                    </figure>
-                    <h4 className="h4 testimonials-item-title" data-testimonials-title>Emily evans</h4>
-                    <div className="testimonials-text" data-testimonials-text>
-                    <p>
-                        Richard was hired to create a corporate identity. We were very pleased with the work done. She has a
-                        lot of experience
-                        and is very concerned about the needs of client. Lorem ipsum dolor sit amet, ullamcous cididt
-                        consectetur adipiscing
-                        elit, seds do et eiusmod tempor incididunt ut laborels dolore magnarels alia.
-                    </p>
-                    </div>
-                </div>
-                </li>
-                <li className="testimonials-item">
-                    <div
-                        className="content-card"
-                        onClick={() => {
-                            setModalData({
-                            img: "/images/avatar-4.png",
-                            name: "Henry Wiliam",
-                            text: "Richard was hired to create a corporate identity..."
-                            });
-                            setModalOpen(true);
-                        }}
-                    >
-                    <figure className="testimonials-avatar-box">
-                    <img src="/images/avatar-4.png" alt="Henry william" width={60} data-testimonials-avatar />
-                    </figure>
-                    <h4 className="h4 testimonials-item-title" data-testimonials-title>Henry william</h4>
-                    <div className="testimonials-text" data-testimonials-text>
-                    <p>
-                        Richard was hired to create a corporate identity. We were very pleased with the work done. She has a
-                        lot of experience
-                        and is very concerned about the needs of client. Lorem ipsum dolor sit amet, ullamcous cididt
-                        consectetur adipiscing
-                        elit, seds do et eiusmod tempor incididunt ut laborels dolore magnarels alia.
-                    </p>
-                    </div>
-                </div>
-                </li>
-            </ul>
-            </section>
-            {/*
-            - testimonials modal
-        */}
             
             {modalOpen && (
                 <div className="modal-container active">
@@ -377,33 +427,33 @@ const HomePage = () => {
             <h3 className="h3 clients-title">Clients</h3>
             <ul className="clients-list has-scrollbar">
                 <li className="clients-item">
-                <a href="#">
-                    <img src="/images/logo-1-color.png" alt="client logo" />
+                <a href="https://indramedia.com/" className='bg-white rounded-full overflow-hidden'>
+                    <img src="https://www.indramedia.com/images/new/logo-1.png" alt="client indramedia" />
+                </a>
+                </li>
+                <li className="clients-item">
+                <a href="https://sipanda2.asrorulhuda.org/" className='bg-white rounded-full overflow-hidden'>
+                    <img src="/images/yayasan_asrorul.png" alt="client logo" />
+                </a>
+                </li>
+                <li className="clients-item flex justify-center items-center h-[155px]">
+                <a href="https://gencerling.com/" className=''>
+                    <img src="/images/gencerling.png" className='' alt="client logo" />
                 </a>
                 </li>
                 <li className="clients-item">
                 <a href="#">
-                    <img src="/images/logo-2-color.png" alt="client logo" />
+                    <img src="/images/Logo-Luwu.png" alt="client logo" />
+                </a>
+                </li>
+                <li className="clients-item flex justify-center items-center h-[155px]">
+                <a href="http://studiopinklatesid.com/">
+                    <img src="/images/studio_pinklates.png" alt="client logo" />
                 </a>
                 </li>
                 <li className="clients-item">
                 <a href="#">
-                    <img src="/images/logo-3-color.png" alt="client logo" />
-                </a>
-                </li>
-                <li className="clients-item">
-                <a href="#">
-                    <img src="/images/logo-4-color.png" alt="client logo" />
-                </a>
-                </li>
-                <li className="clients-item">
-                <a href="#">
-                    <img src="/images/logo-5-color.png" alt="client logo" />
-                </a>
-                </li>
-                <li className="clients-item">
-                <a href="#">
-                    <img src="/images/logo-6-color.png" alt="client logo" />
+                    <img src="/images/bkad.png" alt="client logo" />
                 </a>
                 </li>
             </ul>
@@ -506,18 +556,59 @@ const HomePage = () => {
             <section className="projects">
             <ul className="filter-list">
                 <li className="filter-item">
-                <button className="active" data-filter-btn>All</button>
+                    <button
+                    className={filter === "all" ? "active" : ""}
+                    onClick={() => setFilter("all")}
+                    >
+                    All
+                    </button>
+                </li>
+
+                <li className="filter-item">
+                    <button
+                    className={filter === "web_design" ? "active" : ""}
+                    onClick={() => setFilter("web_design")}
+                    >
+                    Web Design
+                    </button>
+                </li>
+
+                <li className="filter-item">
+                    <button
+                    className={filter === "applications" ? "active" : ""}
+                    onClick={() => setFilter("applications")}
+                    >
+                    Applications
+                    </button>
+                </li>
+
+                <li className="filter-item">
+                    <button
+                    className={filter === "web_development" ? "active" : ""}
+                    onClick={() => setFilter("web_development")}
+                    >
+                    Web Development
+                    </button>
                 </li>
                 <li className="filter-item">
-                <button data-filter-btn>Web design</button>
+                    <button
+                    className={filter === "iot" ? "active" : ""}
+                    onClick={() => setFilter("iot")}
+                    >
+                    {/* Internet Of Things */}
+                    Electric Projects
+                    </button>
                 </li>
                 <li className="filter-item">
-                <button data-filter-btn>Applications</button>
+                    <button
+                    className={filter === "videografi" ? "active" : ""}
+                    onClick={() => setFilter("videografi")}
+                    >
+                    Videografi
+                    </button>
                 </li>
-                <li className="filter-item">
-                <button data-filter-btn>Web development</button>
-                </li>
-            </ul>
+                </ul>
+
             <div className="filter-select-box">
                 <button className="filter-select" data-select>
                 <div className="select-value" data-selecct-value>Select category</div>
@@ -542,117 +633,83 @@ const HomePage = () => {
                 </ul>
             </div>
             <ul className="project-list">
-                <li className="project-item  active" data-filter-item data-category="web development">
-                <a href="#">
-                    <figure className="project-img">
-                    <div className="project-item-icon-box">
-                        {/* <ion-icon name="eye-outline" /> */}
-                        <IonIcon icon={eyeOutline} />
+                {
+                    filteredProjects.length > 0 ? filteredProjects.map((item, index) => (
+                    <li key={index} className="project-item   cursor-pointer  active" data-filter-item data-category="web development">
+                    <div onClick={() => {
+                        
+                        const title = item.title
+                        .toLowerCase()
+
+                        const encodedTitle = encodeURIComponent(title)
+
+                        const shareUrl = `${window.location.origin}${window.location.pathname}?porto=${encodedTitle}`
+                        navigate(shareUrl)
+                        checkImage(item.image, (exists) => {
+
+                            const imageUrl = exists 
+                            ? item.image 
+                            : "/images/projects-default.png"
+
+                            setDataPortoDetail({
+                                id: item.id,
+                                title: item.title.replace(/\b\w/g, c => c.toUpperCase()) ?? 'project custom',
+                                image: imageUrl,
+                                link: item.link,
+                                github: item.link_github ?? '#',
+                                short_description: item.description.slice(0, 50) ?? "",
+                                description: item.description ?? "",
+                                date: item.created_at.slice(0, 11),
+                                category: item.category.replace(/_/g, ' ')
+                            })
+
+                        })
+                        setActivePage("porto-detail")
+                        }}>
+                        <figure className="project-img transition-all ease-in-out hover:scale-95" >
+                        <div className="project-item-icon-box">
+                            <IonIcon icon={eyeOutline} />
+                        </div>
+                        <img src={item.image !== "" ? item.image : "/images/projects-default.png"} className='object-cover !h-[150px]' alt="finance" loading="lazy" />
+                        </figure>
+                        <div className='flex justify-between'>
+                            <div>
+                                <div className='flex gap-2'>
+                                    <h3 className="project-title">{item.title !== '' ? item.title : "Project" + (index + 1)}</h3>
+                                    <span className='text-sm text-gray-600'>
+                                    - {item.likes ?? 0} likes
+                                    </span>
+                                </div>
+                                <p className="project-category">{item.category !== '' ? item.category.charAt(0).toUpperCase() + item.category.slice(1).replace("_", " ") : 'Random'}</p>
+                            </div>
+                            <div>
+                                <div className='p-4 w-10 h-10 flex flex-col justify-center items-center rounded-md bg-gray-500/20  border-gray-400'>
+                                    <Heart
+                                        className={item.liked ? "text-red-500" : "text-white"}
+                                        fill={item.liked ? 'red' : ''}
+                                        onClick={(e) => handleLike(e, item.id)}
+                                        />
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <img src="/images/project-1.jpg" alt="finance" loading="lazy" />
-                    </figure>
-                    <h3 className="project-title">Finance</h3>
-                    <p className="project-category">Web development</p>
-                </a>
-                </li>
-                <li className="project-item  active" data-filter-item data-category="web development">
-                <a href="#">
-                    <figure className="project-img">
-                    <div className="project-item-icon-box">
-                        <IonIcon icon={eyeOutline} />
-                    </div>
-                    <img src="/images/project-2.png" alt="orizon" loading="lazy" />
-                    </figure>
-                    <h3 className="project-title">Orizon</h3>
-                    <p className="project-category">Web development</p>
-                </a>
-                </li>
-                <li className="project-item  active" data-filter-item data-category="web design">
-                <a href="#">
-                    <figure className="project-img">
-                    <div className="project-item-icon-box">
-                        <IonIcon icon={eyeOutline} />
-                    </div>
-                    <img src="/images/project-3.jpg" alt="fundo" loading="lazy" />
-                    </figure>
-                    <h3 className="project-title">Fundo</h3>
-                    <p className="project-category">Web design</p>
-                </a>
-                </li>
-                <li className="project-item  active" data-filter-item data-category="applications">
-                <a href="#">
-                    <figure className="project-img">
-                    <div className="project-item-icon-box">
-                        <IonIcon icon={eyeOutline} />
-                    </div>
-                    <img src="/images/project-4.png" alt="brawlhalla" loading="lazy" />
-                    </figure>
-                    <h3 className="project-title">Brawlhalla</h3>
-                    <p className="project-category">Applications</p>
-                </a>
-                </li>
-                <li className="project-item  active" data-filter-item data-category="web design">
-                <a href="#">
-                    <figure className="project-img">
-                    <div className="project-item-icon-box">
-                        <IonIcon icon={eyeOutline} />
-                    </div>
-                    <img src="/images/project-5.png" alt="dsm." loading="lazy" />
-                    </figure>
-                    <h3 className="project-title">DSM.</h3>
-                    <p className="project-category">Web design</p>
-                </a>
-                </li>
-                <li className="project-item  active" data-filter-item data-category="web design">
-                <a href="#">
-                    <figure className="project-img">
-                    <div className="project-item-icon-box">
-                        <IonIcon icon={eyeOutline} />
-                    </div>
-                    <img src="/images/project-6.png" alt="metaspark" loading="lazy" />
-                    </figure>
-                    <h3 className="project-title">MetaSpark</h3>
-                    <p className="project-category">Web design</p>
-                </a>
-                </li>
-                <li className="project-item  active" data-filter-item data-category="web development">
-                <a href="#">
-                    <figure className="project-img">
-                    <div className="project-item-icon-box">
-                        <IonIcon icon={eyeOutline} />
-                    </div>
-                    <img src="/images/project-7.png" alt="summary" loading="lazy" />
-                    </figure>
-                    <h3 className="project-title">Summary</h3>
-                    <p className="project-category">Web development</p>
-                </a>
-                </li>
-                <li className="project-item  active" data-filter-item data-category="applications">
-                <a href="#">
-                    <figure className="project-img">
-                    <div className="project-item-icon-box">
-                        <IonIcon icon={eyeOutline} />
-                    </div>
-                    <img src="/images/project-8.jpg" alt="task manager" loading="lazy" />
-                    </figure>
-                    <h3 className="project-title">Task Manager</h3>
-                    <p className="project-category">Applications</p>
-                </a>
-                </li>
-                <li className="project-item  active" data-filter-item data-category="web development">
-                <a href="#">
-                    <figure className="project-img">
-                    <div className="project-item-icon-box">
-                        <IonIcon icon={eyeOutline} />
-                    </div>
-                    <img src="/images/project-9.png" alt="arrival" loading="lazy" />
-                    </figure>
-                    <h3 className="project-title">Arrival</h3>
-                    <p className="project-category">Web development</p>
-                </a>
-                </li>
+                    </li>
+                    )) : ''
+                }
             </ul>
             </section>
+        </article>
+        <article className={`portfolio ${activePage === "porto-detail" ? "active" : ""}`} data-page="porto-detail">
+            <header>
+            <div className='flex gap-3'>
+                <ArrowLeft className='text-white !mt-3 cursor-pointer' onClick={() => {
+                    fetchProjects()
+                    setActivePage('portfolio')
+                }} />
+                <h2 className="h2 article-title">Portofolio Detail</h2>
+            </div>
+            </header>
+            <PortoDetail data={dataPortoDetail} />
         </article>
         {/*
         - #BLOG
@@ -788,18 +845,47 @@ const HomePage = () => {
             </section>
             <section className="contact-form">
             <h3 className="h3 form-title">Contact Form</h3>
-            <form action="#" className="form" data-form>
+            <form className="form" onSubmit={handleSubmit}>
                 <div className="input-wrapper">
-                <input type="text" name="fullname" className="form-input" placeholder="Full name" required data-form-input />
-                <input type="email" name="email" className="form-input" placeholder="Email address" required data-form-input />
+                    <input
+                    type="text"
+                    name="fullname"
+                    className="form-input"
+                    placeholder="Full name"
+                    required
+                    value={formContact.fullname}
+                    onChange={handleChange}
+                    />
+
+                    <input
+                    type="email"
+                    name="email"
+                    className="form-input"
+                    placeholder="Email address"
+                    required
+                    value={formContact.email}
+                    onChange={handleChange}
+                    />
                 </div>
-                <textarea name="message" className="form-input" placeholder="Your Message" required data-form-input defaultValue={""} />
-                <button className="form-btn" type="submit" disabled data-form-btn>
-                {/* <ion-icon name="paper-plane" /> */}
-                <IonIcon icon={paperPlane} />
-                <span>Send Message</span>
+
+                <textarea
+                    name="message"
+                    className="form-input"
+                    placeholder="Your Message"
+                    required
+                    value={formContact.message}
+                    onChange={handleChange}
+                />
+
+                <button
+                    className="form-btn"
+                    type="submit"
+                    disabled={!isValid || loading}
+                >
+                    <IonIcon icon={paperPlane} />
+                    <span>{loading ? "Sending..." : "Send Message"}</span>
                 </button>
-            </form>
+                </form>
             </section>
         </article>
         </div>

@@ -118,6 +118,31 @@ class ProjectController
         ]);
     }
 
+    
+    /* =========================
+       LIKE PROJECT
+    ========================== */
+    public function like($id)
+    {
+        $projectModel = new Projects();
+        $existing = $projectModel->find($id);
+
+        if (!$existing) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'message' => 'Project not found']);
+            return;
+        }
+
+        $projectModel->update($id, [
+            'likes'       => $existing['likes'] + 1,
+        ]);
+
+        echo json_encode([
+            'success' => true,
+            'message' => 'Project updated'
+        ]);
+    }
+
 
     /* =========================
        DELETE PROJECT
