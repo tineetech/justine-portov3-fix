@@ -76,3 +76,4 @@ class Router
         echo json_encode(['error' => 'Route not found']);
     }
 }
+    

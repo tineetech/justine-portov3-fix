@@ -10,7 +10,7 @@ type Mode = "view" | "edit" | "create" | null;
 
 export default function EducationManagement() {
   const [educations, setEducations] = useState<Education[]>([]);
-  const [selected, setSelected] = useState<Education | null>(null);
+  const [selected, setSelected] = useState<any | null>(null);
   const [mode, setMode] = useState<Mode>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);

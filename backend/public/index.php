@@ -1,8 +1,9 @@
 <?php
 
 header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: GET, POST, PUT, OPTIONS");
+header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type, Authorization");
+header("Content-Type: application/json");
 require '../vendor/autoload.php';
 require '../app/Core/Router.php';
 require '../app/Core/Response.php';
@@ -33,6 +34,7 @@ $router = new Router();
 
 // auth 
 $router->post('/api/login', fn() => (new LoginController())->login());
+$router->get('/api/auth/me', fn() => (new LoginController())->me());
 
 // educations
 $router->get('/api/educations', 'EducationController@index');

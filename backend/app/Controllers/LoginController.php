@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\Users;
+use App\Services\JWT;
 
 class LoginController
 {
@@ -46,15 +47,56 @@ class LoginController
             return;
         }
 
-        // login berhasil
+        // buat token
+        $token = JWT::generate([
+            "id" => $user['id'],
+            "email" => $user['email']
+        ]);
+
         echo json_encode([
             'success' => true,
             'message' => 'Login berhasil',
+            'token' => $token,
             'data' => [
                 'id' => $user['id'],
                 'username' => $user['username'],
                 'email' => $user['email']
             ]
+        ]);
+    }
+
+
+    public function me()
+    {
+        header('Content-Type: application/json');
+
+        $headers = getallheaders();
+
+        if (!isset($headers['Authorization'])) {
+            http_response_code(401);
+            echo json_encode([
+                "success" => false,
+                "message" => "Token tidak ditemukan"
+            ]);
+            return;
+        }
+
+        $token = str_replace("Bearer ", "", $headers['Authorization']);
+
+        $payload = JWT::verify($token);
+
+        if (!$payload) {
+            http_response_code(401);
+            echo json_encode([
+                "success" => false,
+                "message" => "Token tidak valid"
+            ]);
+            return;
+        }
+
+        echo json_encode([
+            "success" => true,
+            "user" => $payload
         ]);
     }
 }

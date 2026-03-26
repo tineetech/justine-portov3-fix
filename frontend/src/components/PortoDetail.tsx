@@ -1,13 +1,15 @@
 import { Heart, Share2, Github, Eye, ArrowUpRight } from "lucide-react";
 import { useState } from "react";
+import { data, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
+import { API_URL } from "../services/api";
 
 
-const API_URL = import.meta.env.VITE_BACKEND_URL + "/api";
 
 export default function PortoDetail({ data }: any) {
+  const navigate = useNavigate();
     const [liked, setLiked] = useState(false)
-    const handleLike = async (e, projectId) => {
+    const handleLike = async (e: any, projectId: number) => {
         e.stopPropagation();
 
         try {
