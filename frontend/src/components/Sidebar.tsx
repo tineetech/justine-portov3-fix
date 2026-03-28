@@ -1,16 +1,23 @@
 import { motion } from "framer-motion";
-import { LayoutDashboard, LogOut, Coins, BookOpen, ToolCase, GraduationCap, Toolbox, HandGrab, HandFist, Settings } from "lucide-react";
 import { Link } from "react-router-dom";
+import {
+  LayoutDashboard,
+  LogOut,
+  GraduationCap,
+  Briefcase,
+  Code,
+  FolderKanban,
+  Settings
+} from "lucide-react";
 
 const sidebarItems = [
-    { icon: <LayoutDashboard />, label: "Dashboard", path: "/admin" },
-    { icon: <GraduationCap />, label: "Education", path: "/admin/education" },
-    { icon: <Toolbox />, label: "Experiences", path: "/admin/experiences" },
-    { icon: <HandFist />, label: "Skils", path: "/admin/skils" },
-    { icon: <BookOpen />, label: "Projects", path: "/admin/projects" },
-    { icon: <Settings />, label: "Settings", path: "/admin/settings" },
+  { icon: <LayoutDashboard />, label: "Dashboard", path: "/admin" },
+  { icon: <GraduationCap />, label: "Education", path: "/admin/education" },
+  { icon: <Briefcase />, label: "Experiences", path: "/admin/experiences" },
+  { icon: <Code />, label: "Skills", path: "/admin/skils" },
+  { icon: <FolderKanban />, label: "Projects", path: "/admin/projects" },
+  { icon: <Settings />, label: "Settings", path: "/admin/settings" },
 ];
-
 export default function Sidebar() {
 
     return (

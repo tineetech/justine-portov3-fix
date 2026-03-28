@@ -12,25 +12,38 @@ class SettingController
         echo json_encode(['data' => $data]);
     }
 
-    public function show($id)
-    {
-        $data = (new Settings())->find($id);
-        echo json_encode(['data' => $data]);
-    }
-
     public function store()
     {
         $payload = json_decode(file_get_contents('php://input'), true);
 
-        $id = (new Settings())->create([
-            'key_name'     => $payload['key_name'],
-            'value_fill'     => $payload['value_fill'],
-        ]);
+        $model = new Settings();
+
+        foreach ($payload as $key => $value) {
+
+            $existing = $model->findByKey($key);
+
+            if ($existing) {
+                $model->update($existing['id'], [
+                    'key_name' => $key,
+                    'value_fill' => $value
+                ]);
+            } else {
+                $model->create([
+                    'key_name' => $key,
+                    'value_fill' => $value
+                ]);
+            }
+        }
 
         echo json_encode([
-            'message' => 'Experience created',
-            'id' => $id
+            'message' => 'Settings saved successfully'
         ]);
+    }
+
+    public function show($id)
+    {
+        $data = (new Settings())->find($id);
+        echo json_encode(['data' => $data]);
     }
 
     public function update($id)
@@ -38,16 +51,16 @@ class SettingController
         $payload = json_decode(file_get_contents('php://input'), true);
 
         (new Settings())->update($id, [
-            'key_name'     => $payload['key_name'],
-            'value_fill'     => $payload['value_fill'],
+            'key_name' => $payload['key_name'],
+            'value_fill' => $payload['value_fill'],
         ]);
 
-        echo json_encode(['message' => 'Experience updated']);
+        echo json_encode(['message' => 'Setting updated']);
     }
 
     public function destroy($id)
     {
         (new Settings())->delete($id);
-        echo json_encode(['message' => 'Experience deleted']);
+        echo json_encode(['message' => 'Setting deleted']);
     }
 }

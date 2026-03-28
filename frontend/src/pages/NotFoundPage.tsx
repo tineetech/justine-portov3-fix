@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 
 export default function NotFound() {
     return (
-        <div className="min-h-screen bg-background dark:bg-backgroundDark flex flex-col items-center justify-center text-center px-4 transition-colors">
+        <div className="min-h-screen bg-[#202022] flex flex-col items-center justify-center text-center px-4 transition-colors">
             <motion.div
                 initial={{ opacity: 0, y: -30 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -27,7 +27,7 @@ export default function NotFound() {
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4, duration: 0.6 }}
-                className="text-lg text-gray-600 dark:text-gray-400 mb-6"
+                className="text-lg text-gray-600 dark:text-gray-400 !mb-6"
             >
                 Halaman yang kamu cari tidak ditemukan.
             </motion.p>
@@ -39,7 +39,7 @@ export default function NotFound() {
             >
                 <Link
                     to="/"
-                    className="bg-accent text-white dark:bg-white dark:text-black px-6 py-3 rounded-2xl hover:opacity-90 transition"
+                    className="bg-accent text-white dark:bg-white dark:text-black !px-6 !py-3 rounded-2xl hover:opacity-90 transition"
                 >
                     Kembali ke Beranda
                 </Link>

@@ -1,3 +1,4 @@
+export const BE_URL = import.meta.env.VITE_BACKEND_URL;
 export const API_URL = import.meta.env.VITE_BACKEND_URL + "/api";
 
 export const checkImage = (url: string, callback: any) => {

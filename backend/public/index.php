@@ -11,6 +11,7 @@ use App\Controllers\ImageController;
 use App\Controllers\ProjectController;
 use App\Controllers\LoginController;
 use App\Controllers\ContactController;
+use App\Controllers\UploadController;
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
@@ -62,7 +63,7 @@ $router->get('/api/projects', 'ProjectController@index');
 $router->get('/api/projects/{id}', 'ProjectController@show');
 $router->post('/api/projects', 'ProjectController@store');
 $router->post('/api/projects/like/{id}', 'ProjectController@like');
-$router->put('/api/projects/{id}', 'ProjectController@update');
+$router->post('/api/projects/{id}', 'ProjectController@update');
 $router->delete('/api/projects/{id}', 'ProjectController@destroy');
 
 // settings
@@ -75,6 +76,7 @@ $router->delete('/api/settings/{id}', 'SettingController@destroy');
 $router->post('/api/contact/send', 'ContactController@store');
 
 $router->post('/api/upload', 'UploadController@store');
+$router->post('/api/upload-image', 'UploadController@uploadImage');
 $router->get('/api/image/{id}', function ($id) {
     (new ImageController())->show($id);
 });

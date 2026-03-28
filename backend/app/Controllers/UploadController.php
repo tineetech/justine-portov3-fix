@@ -1,4 +1,5 @@
 <?php
+namespace App\Controllers;
 
 use App\Services\CloudinaryService;
 
@@ -19,5 +20,41 @@ class UploadController
             'success' => true,
             'data' => $result
         ]);
+    }
+    public function uploadImage()
+    {
+        if (!isset($_FILES['image'])) {
+            echo json_encode([
+                "error" => "No file uploaded"
+            ]);
+            exit;
+        }
+
+        $file = $_FILES['image'];
+
+        $uploadDir = __DIR__ . '/../../public/images/projects/';
+
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0777, true);
+        }
+
+        $ext = pathinfo($file['name'], PATHINFO_EXTENSION);
+        $filename = time() . "_" . rand(1000,9999) . "." . $ext;
+
+        $targetPath = $uploadDir . $filename;
+
+        if (move_uploaded_file($file['tmp_name'], $targetPath)) {
+
+            $url = "/images/projects/" . $filename;
+
+            echo json_encode([
+                "url" => $url
+            ]);
+
+        } else {
+            echo json_encode([
+                "error" => "Upload failed"
+            ]);
+        }
     }
 }

@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { Helmet } from "react-helmet";
 import {
   mailOutline,
   phonePortraitOutline,
@@ -10,28 +11,79 @@ import {
   logoYoutube
 } from "ionicons/icons";
 import { IonIcon } from "@ionic/react";
+import { API_URL, BE_URL } from "../services/api";
 
 const AsideLandingPage = () => {
   const [isActive, setIsActive] = useState(false);
+  const [settings, setSettings] = useState<any>({});
+  const [logoLoaded, setLogoLoaded] = useState(false);
 
   const toggleSidebar = () => {
     setIsActive(prev => !prev);
   };
 
+
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  const fetchSettings = async () => {
+    try {
+      const res = await fetch(API_URL + '/settings');
+      const data = await res.json();
+
+      const formatted: any = {};
+
+      data.data?.forEach((item: any) => {
+        formatted[item.key_name] = item.value_fill;
+      });
+
+      setSettings(formatted);
+      console.log(settings)
+    } catch (err) {
+      console.error(err);
+    }
+  };
+  const formatDate = (date: string) => {
+    if (!date) return "";
+    return new Date(date).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "2-digit",
+    });
+  };
+
   return (
     <aside className={`sidebar ${isActive ? "active" : ""}`}>
+      <Helmet>
+        <link rel="icon" type="image/png" href={settings.favicon ? `${BE_URL + settings.favicon}?v=${Date.now()}` : "/images/logo-justin2.png"} />
+      </Helmet>
       <div className="sidebar-info">
-        <figure className="avatar-box overflow-hidden hover:scale-110 transition-all ease-in-out hover:shadow shadow-gray-500">
+        <figure className="avatar-box relative overflow-hidden">
+
+          {/* Skeleton */}
+          {!logoLoaded && (
+            <div className="w-[119px] h-[119px] bg-[#202022] animate-pulse rounded-xl"></div>
+          )}
+
           <img
-            src="./images/logo-justin1.png"
+            src={settings.sidebar_logo ? BE_URL + settings.sidebar_logo : "./images/logo-justin1.png"}
             alt="Justine"
             width="80"
+            onLoad={() => setLogoLoaded(true)}
+            className={`transition-all duration-500 ${
+              logoLoaded ? "opacity-100 scale-100" : "opacity-0 scale-95 absolute"
+            }`}
           />
-        </figure>
 
+        </figure>
+        
         <div className="info-content">
           <h1 className="name">Justine</h1>
-          <p className="title">Fullstack Web Developer</p>
+          <p className="title">
+            {settings.capability || "Fullstack Web Developer"}
+          </p>
         </div>
 
         <button className="info_more-btn" onClick={toggleSidebar}>
@@ -57,9 +109,9 @@ const AsideLandingPage = () => {
               <p className="contact-title">Email</p>
               <a
                 className="text-white text-[10px]"
-                href="mailto:justinebogor0609@gmail.com"
+                href={`mailto:${settings.email ?? 'justinebogor0609@gmail.com'}`}
               >
-                justinebogor0609@gmail.com
+                {settings.email ?? 'justinebogor0609@gmail.com'}
               </a>
             </div>
           </li>
@@ -72,9 +124,9 @@ const AsideLandingPage = () => {
               <p className="contact-title">Phone</p>
               <a
                 className="text-white"
-                href="https://wa.me/6289526333265"
+                href={`https://wa.me/${settings.phone ?? '6289526333265'}`}
               >
-                +62 89526333265
+                {settings.phone ?? '6289526333265'}
               </a>
             </div>
           </li>
@@ -85,7 +137,7 @@ const AsideLandingPage = () => {
             </div>
             <div className="contact-info">
               <p className="contact-title">Birthday</p>
-              <time>June 06, 2009</time>
+              <time>{formatDate(settings.birthday) ?? 'June 06, 2009'}</time>
             </div>
           </li>
 
@@ -95,7 +147,7 @@ const AsideLandingPage = () => {
             </div>
             <div className="contact-info">
               <p className="contact-title">Location</p>
-              <address>Bogor, Java, Indonesia</address>
+              <address>{settings.location ?? ''}</address>
             </div>
           </li>
         </ul>
